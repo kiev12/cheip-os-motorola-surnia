@@ -21,6 +21,21 @@ cp "$(dirname "$p")/APKBUILD" informe/paquete.txt
 grep -Eq '^deviceinfo_arch=.*aarch64' "$p" || { echo "::error::Revisar arquitectura"; exit 1; }
 pmbootstrap config device qcom-msm8916
 pmbootstrap config ui console
+
+pmbootstrap config device qcom-msm8916
+
+echo "=== KERNEL DISPONIBLE ==="
+cat "$(dirname "$p")/APKBUILD"
+echo "=== DEVICEINFO ==="
+cat "$p"
+echo "=== KERNEL CONFIGURADO ==="
+pmbootstrap config kernel
+
+pmbootstrap config ui console
+pmbootstrap config user user
+pmbootstrap config hostname surnia
+pmbootstrap config timezone America/Lima
+
 pmbootstrap config user user
 pmbootstrap config hostname surnia
 pmbootstrap config timezone America/Lima
