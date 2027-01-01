@@ -1,0 +1,62 @@
+name: Surnia - postmarketOS y Cheip OS
+"on":
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Primero diagnóstico, luego consola. Cheip solo tras probar consola.
+        type: choice
+        options: [diagnostico, consola, cheip]
+        default: diagnostico
+  push:
+    paths: ['.github/workflows/surnia.yml']
+permissions:
+  contents: read
+jobs:
+  port:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    env:
+      MODE: ${{ inputs.mode || 'diagnostico' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: cheipstudio-cmyk/cheip-os
+          ref: 89302fb5e9e81caf0aaf10a0e95387b82bd2a6a9
+          path: cheip
+          persist-credentials: false
+      - name: Validar perfil y preparar herramientas
+        run: |
+          mkdir -p informe
+          python3 cheip/tools/device_check.py devices/motorola-surnia | tee informe/perfil.txt
+          sudo apt-get update -qq
+          sudo apt-get install -y git openssl python3 kpartx device-tree-compiler qemu-user-static
+          git clone --depth 1 https://gitlab.postmarketos.org/postmarketOS/pmbootstrap.git "$HOME/pmbootstrap"
+          python3 cheip/tools/patch_pmbootstrap.py "$HOME/pmbootstrap"
+          mkdir -p "$HOME/.local/bin"
+          ln -s "$HOME/pmbootstrap/pmbootstrap.py" "$HOME/.local/bin/pmbootstrap"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          git -C "$HOME/pmbootstrap" rev-parse HEAD > informe/pmbootstrap.txt
+      - name: Comprobar pmaports y el perfil MSM8916
+        shell: bash
+        run: bash scripts/preparar.sh
+      - name: Construir imagen experimental en el servidor
+        if: inputs.mode == 'consola' || inputs.mode == 'cheip'
+        env:
+          PMOS_PASSWORD: ${{ secrets.PMOS_PASSWORD }}
+        run: bash scripts/imagen.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: diagnostico-surnia
+          path: informe/
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: success() && (inputs.mode == 'consola' || inputs.mode == 'cheip')
+        with:
+          name: surnia-${{ inputs.mode }}-experimental
+          path: salida/
+          if-no-files-found: error
+          retention-days: 3

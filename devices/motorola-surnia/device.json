@@ -1,0 +1,11 @@
+{
+  "name": "Motorola Moto E 2015 LTE",
+  "codename": "motorola-surnia",
+  "arch": "aarch64",
+  "pmos_device": "qcom-msm8916",
+  "status": "port",
+  "maintainer": "kiev12",
+  "works": [],
+  "missing": ["boot", "display", "touch", "usb", "storage", "charging", "wifi", "gpu", "audio", "modem", "camera", "suspend"],
+  "install": "sd"
+}
