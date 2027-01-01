@@ -23,7 +23,7 @@ pmbootstrap config device qcom-msm8916
 pmbootstrap config ui console
 
 pmbootstrap config device qcom-msm8916
-
+pmbootstrap config kernel extlinux
 echo "=== KERNEL DISPONIBLE ==="
 cat "$(dirname "$p")/APKBUILD"
 echo "=== DEVICEINFO ==="
