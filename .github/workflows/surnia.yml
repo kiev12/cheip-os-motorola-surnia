@@ -1,13 +1,14 @@
-name: Surnia - postmarketOS y Cheip OS
+name: Surnia - prueba de consola sin publicar imagen
 "on":
   workflow_dispatch:
     inputs:
       mode:
         description: Primero diagnóstico, luego consola. Cheip solo tras probar consola.
         type: choice
-        options: [diagnostico, consola, cheip]
+        options: [diagnostico, consola]
         default: diagnostico
   push:
+    branches: [ci/surnia-consola]
     paths: ['.github/workflows/surnia.yml']
 permissions:
   contents: read
@@ -16,7 +17,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 240
     env:
-      MODE: ${{ inputs.mode || 'diagnostico' }}
+      MODE: ${{ inputs.mode || 'consola' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -43,20 +44,14 @@ jobs:
         shell: bash
         run: bash scripts/preparar.sh
       - name: Construir imagen experimental en el servidor
-        if: inputs.mode == 'consola' || inputs.mode == 'cheip'
-        env:
-          PMOS_PASSWORD: ${{ secrets.PMOS_PASSWORD }}
-        run: bash scripts/imagen.sh
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: diagnostico-surnia
-          path: informe/
-          retention-days: 7
-      - uses: actions/upload-artifact@v4
-        if: success() && (inputs.mode == 'consola' || inputs.mode == 'cheip')
-        with:
-          name: surnia-${{ inputs.mode }}-experimental
-          path: salida/
-          if-no-files-found: error
-          retention-days: 3
+        if: env.MODE == 'consola'
+        shell: bash
+        run: |
+          set -euo pipefail
+          PMOS_PASSWORD=$(openssl rand -hex 24)
+          echo "::add-mask::$PMOS_PASSWORD"
+          export PMOS_PASSWORD
+          bash scripts/imagen.sh
+          unset PMOS_PASSWORD
+          (cd salida && sha256sum -c SHA256SUMS && xz -t *.img.xz)
+          echo "Validación local de consola terminada. No se publica la imagen." >> "$GITHUB_STEP_SUMMARY"
