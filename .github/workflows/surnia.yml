@@ -42,7 +42,20 @@ jobs:
           git -C "$HOME/pmbootstrap" rev-parse HEAD > informe/pmbootstrap.txt
       - name: Comprobar pmaports y el perfil MSM8916
         shell: bash
-        run: bash scripts/preparar.sh
+        run: |
+          bash scripts/preparar.sh
+          cat informe/paquete.txt
+          grep -n -B12 -A6 -r 'Selected kernel (' "$HOME/pmbootstrap/pmb" --include='*.py' || true
+          # Recalcular opciones específicas después de cambiar desde el dispositivo inicial.
+          set +o pipefail
+          yes '' | head -n 100 | timeout 120 pmbootstrap init || { echo "::warning::Revisar perfil"; }
+          set -o pipefail
+          test "$(pmbootstrap config device)" = qcom-msm8916
+          pmbootstrap config kernel
+          pmbootstrap config ui console
+          pmbootstrap config user user
+          pmbootstrap config hostname surnia
+          pmbootstrap config timezone America/Lima
       - name: Construir imagen experimental en el servidor
         if: env.MODE == 'consola'
         shell: bash
